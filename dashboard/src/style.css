@@ -1,0 +1,102 @@
+/* Colors of a railway signal: a red arm on a navy post. Red, amber and green mean something, so buttons are navy. */
+:root {
+  color-scheme: light;
+  --page: #edf1f3; --surface: #ffffff; --ink: #1d2b3a; --quiet: #506070; --line: #d3dbe2; --hover: #1d2b3a0d;
+  --action: #1d2b3a; --focus: #257de0; --blue: #257de0; --orange: #f47230; --red: #d3222f; --red-ink: #ab1f25; --red-wash: #fdecec;
+  --post: #1d2b3a; --clear: #1f7a4d; --caution: #e09f00;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #111a23; --surface: #1a2632; --ink: #eef2f5; --quiet: #a7b5c2; --line: #33424f; --hover: #ffffff12;
+    --action: #45617d; --focus: #8cc8f5; --blue: #338ced; --orange: #e76624; --red: #eb5a62; --red-ink: #ffabab; --red-wash: #3c1b2b;
+    --post: #c5d0da; --clear: #45b07a; --caution: #f0b429;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+h1, h2, h3, figcaption, .home, dd { font-family: Bahnschrift, "DIN Alternate", "Segoe UI", system-ui, sans-serif; }
+h1 { font-size: 2rem; font-weight: 600; line-height: 1.2; margin: 0 0 1.25rem; overflow-wrap: anywhere; }
+h2 { font-size: 1.5rem; font-weight: 600; line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
+h3, figcaption { font-size: 1.05rem; font-weight: 600; margin: 0 0 .5rem; }
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+small, .note, .models { color: var(--quiet); font-size: .875rem; }
+small { font-family: "Segoe UI", system-ui, sans-serif; }
+
+header { display: flex; align-items: center; gap: 1rem; padding: .75rem 1.5rem; background: var(--surface); }
+header span { margin-left: auto; color: var(--quiet); overflow-wrap: anywhere; }
+.home { display: flex; align-items: center; gap: .6rem; font-size: 1.25rem; font-weight: 600; text-decoration: none; }
+main { max-width: 68rem; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+button { font: inherit; font-weight: 600; padding: .5rem 1rem; border: 0; border-radius: 6px; background: var(--action); color: #fff; cursor: pointer; }
+button:hover { filter: brightness(1.12); }
+button.plain { background: none; color: inherit; text-decoration: underline; text-underline-offset: 3px; padding: .25rem .5rem; font-weight: 400; }
+button.danger { background: #b9282d; }
+
+.signal { flex: none; }
+.signal .post { fill: var(--post); }
+.signal .arm { fill: var(--red); }
+.signal .stripe { fill: #fff; }
+.signal.clear .arm { fill: var(--clear); }
+.signal.caution .arm { fill: var(--caution); }
+.signal.caution .stripe { fill: #1d2b3a; }
+.facts .bar { height: 5px; margin-top: .3rem; border-radius: 3px; background: var(--line); overflow: hidden; }
+.used { display: block; height: 100%; background: var(--blue); }
+
+.apps { list-style: none; margin: 0; padding: 0; background: var(--surface); border-radius: 10px; }
+.apps li { display: flex; gap: 1.5rem; padding: 1.5rem; }
+.apps li + li { border-top: 1px solid var(--line); }
+.apps li > div { min-width: 0; flex: 1; }
+.apps p { margin: .25rem 0 0; }
+.models { overflow-wrap: anywhere; }
+.facts { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; margin: 1rem 0; }
+.facts dt { color: var(--quiet); font-size: .875rem; }
+.facts dd { margin: 0; font-size: 1.375rem; }
+.trouble, .apps .trouble { background: var(--red-wash); color: var(--red-ink); border-left: 4px solid var(--red); padding: .6rem .9rem; margin: .75rem 0; max-width: 46rem; overflow-wrap: anywhere; }
+
+.notice, .apps .notice { background: var(--hover); border-left: 4px solid #fbb315; padding: .6rem .9rem; margin: .75rem 0; max-width: 46rem; overflow-wrap: anywhere; }
+.why { display: block; }
+
+.tabs, .choices { display: flex; gap: .25rem; margin-bottom: 1.5rem; }
+.tabs { border-bottom: 1px solid var(--line); }
+.tabs a { padding: .5rem 1rem; text-decoration: none; border-bottom: 3px solid transparent; }
+.tabs a[aria-current] { border-color: var(--action); font-weight: 600; }
+.choices a { padding: .3rem .8rem; text-decoration: none; border-radius: 6px; }
+.choices a[aria-current] { background: var(--action); color: #fff; }
+
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: 1px; background: var(--line); border-radius: 10px; overflow: hidden; }
+.charts > * { margin: 0; padding: 1.25rem; background: var(--surface); min-width: 0; }
+.plot { height: 240px; }
+.legend { color: var(--ink); font-size: .875rem; }
+.problems h3:not(:first-child) { margin-top: 1.25rem; }
+.problems ul { list-style: none; margin: 0; padding: 0; }
+.problems li { padding: .3rem 0; overflow-wrap: anywhere; }
+.problems b { display: inline-block; min-width: 3rem; }
+details { margin-top: 1.25rem; }
+summary { cursor: pointer; }
+
+.scroll { overflow-x: auto; margin: 1rem 0; }
+table { width: 100%; border-collapse: collapse; background: var(--surface); font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: .5rem .9rem; border-bottom: 1px solid var(--line); }
+th { color: var(--quiet); font-weight: 600; font-size: .875rem; }
+td.bad { color: var(--red-ink); font-weight: 600; }
+.check { display: inline-flex; align-items: center; gap: .5rem; }
+.new-key { background: var(--surface); border: 2px solid var(--focus); border-radius: 6px; padding: 1rem; margin: 1rem 0; }
+.new-key p { margin: 0 0 .5rem; }
+code, pre { font-family: Consolas, "Cascadia Mono", monospace; font-size: .95rem; overflow-wrap: anywhere; }
+pre { background: var(--surface); padding: 1rem; white-space: pre-wrap; border-radius: 6px; }
+
+.sign-in { display: grid; justify-items: center; align-content: center; min-height: 100vh; padding: 1.5rem; }
+.sign-in h1 { margin: 1rem 0 1.5rem; }
+.sign-in form { display: grid; gap: 1rem; width: min(20rem, 100%); }
+.sign-in label { display: grid; gap: .25rem; }
+.sign-in input { font: inherit; padding: .6rem .75rem; border: 1px solid var(--quiet); border-radius: 6px; background: var(--surface); color: var(--ink); min-width: 0; }
+
+@media (max-width: 36rem) {
+  main { padding: 1.25rem 1rem 3rem; }
+  header { padding: .6rem 1rem; }
+  header span { display: none; }
+  header .plain { margin-left: auto; }
+  .apps li { flex-direction: column; gap: .75rem; padding: 1.25rem 1rem; }
+}

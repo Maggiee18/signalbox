@@ -1,0 +1,10 @@
+.git
+.github
+.env
+.env.*
+.venv
+**/__pycache__
+**/node_modules
+signalbox/dist
+docs
+*.md

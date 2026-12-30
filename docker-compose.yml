@@ -1,0 +1,99 @@
+# Signalbox on your own computer:   docker compose up --build
+# Only Signalbox can be reached, and only from this computer. The two stores have no open ports.
+
+x-signalbox: &signalbox
+  build: {context: ., target: server}
+  image: signalbox
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  environment: &settings
+    SIGNALBOX_ENV: ${SIGNALBOX_ENV:-development}
+    DATABASE_URL: postgresql://signalbox:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/signalbox
+    REDIS_URL: redis://redis:6379/0
+    GROQ_API_KEY: ${GROQ_API_KEY:-}
+    FAKE_BASE_URL: ${FAKE_BASE_URL:-}
+
+services:
+  postgres:
+    image: postgres:16.16-alpine
+    environment: {POSTGRES_USER: signalbox, POSTGRES_DB: signalbox, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"}
+    volumes: ["records:/var/lib/postgresql/data"]
+    networks: [stores]
+    healthcheck: {test: ["CMD", "pg_isready", "-U", "signalbox"], interval: 3s, retries: 20}
+
+  redis:
+    image: redis:7.4.12-alpine
+    command: ["redis-server", "--appendonly", "yes"]  # saved to disk, so a restart can't reset the day's limits
+    volumes: ["counters:/data"]
+    networks: [stores]
+    healthcheck: {test: ["CMD", "redis-cli", "ping"], interval: 3s, retries: 20}
+
+  migrate:
+    <<: *signalbox
+    command: ["python", "-m", "alembic", "upgrade", "head"]
+    networks: [stores]
+    depends_on: {postgres: {condition: service_healthy}}
+
+  signalbox:
+    <<: *signalbox
+    ports: ["127.0.0.1:8080:8080"]
+    networks: [stores, outside]
+    restart: unless-stopped
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/readyz', timeout=4)"]
+      interval: 10s
+      start_period: 10s
+
+  daily-clean-up:
+    <<: *signalbox
+    command: ["sh", "-c", "while true; do python -m signalbox.admin clean-up; sleep 86400; done"]
+    networks: [stores]
+    restart: unless-stopped
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+
+  # The pretend provider, for trying things without Groq:   docker compose --profile trial up
+  fake:
+    <<: *signalbox
+    profiles: [trial]
+    command: ["python", "-m", "uvicorn", "signalbox.fake_provider:app", "--host", "0.0.0.0", "--port", "9000", "--no-access-log"]
+    networks: [outside]
+
+  # The full test suite:   docker compose run --rm --build test
+  test-postgres:
+    image: postgres:16.16-alpine
+    profiles: [test]
+    environment: {POSTGRES_USER: signalbox, POSTGRES_DB: signalbox_test, POSTGRES_PASSWORD: test}
+    networks: [tests]
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD", "pg_isready", "-U", "signalbox"], interval: 1s, retries: 30}
+  test-redis:
+    image: redis:7.4.12-alpine
+    profiles: [test]
+    networks: [tests]
+  test:
+    build: {context: ., target: test}
+    image: signalbox-test
+    profiles: [test]
+    networks: [tests]
+    environment:
+      TEST_DATABASE_URL: postgresql://signalbox:test@test-postgres:5432/signalbox_test
+      TEST_REDIS_URL: redis://test-redis:6379/0
+    depends_on:
+      test-postgres: {condition: service_healthy}
+      test-redis: {condition: service_started}
+
+networks:
+  stores: {internal: true}  # no way in from outside, and no way out to the internet
+  outside: {}
+  tests: {internal: true}
+
+volumes:
+  records: {}
+  counters: {}

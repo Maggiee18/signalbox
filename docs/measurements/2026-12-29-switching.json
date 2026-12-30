@@ -1,0 +1,63 @@
+{
+  "measured_at": "2026-12-29T18:32:27+00:00",
+  "main_model": {
+    "has an error": {
+      "with_backup": {
+        "calls": 100,
+        "succeeded": 100,
+        "typical_ms": 38,
+        "slowest_ms": 102
+      },
+      "without_backup": {
+        "calls": 5,
+        "succeeded": 0,
+        "typical_ms": 27,
+        "slowest_ms": 29
+      }
+    },
+    "reached its rate limit": {
+      "with_backup": {
+        "calls": 100,
+        "succeeded": 100,
+        "typical_ms": 32,
+        "slowest_ms": 51
+      },
+      "without_backup": {
+        "calls": 5,
+        "succeeded": 0,
+        "typical_ms": 41,
+        "slowest_ms": 42
+      }
+    },
+    "was retired": {
+      "with_backup": {
+        "calls": 100,
+        "succeeded": 100,
+        "typical_ms": 31,
+        "slowest_ms": 48
+      },
+      "without_backup": {
+        "calls": 5,
+        "succeeded": 0,
+        "typical_ms": 41,
+        "slowest_ms": 44
+      }
+    },
+    "never answers": {
+      "with_backup": {
+        "calls": 100,
+        "succeeded": 100,
+        "typical_ms": 31,
+        "slowest_ms": 10038
+      },
+      "without_backup": {
+        "calls": 5,
+        "succeeded": 0,
+        "typical_ms": 18025,
+        "slowest_ms": 18027
+      }
+    }
+  },
+  "succeeded_with_backup_percent": 100.0,
+  "succeeded_without_backup_percent": 0.0
+}

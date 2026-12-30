@@ -1,0 +1,9 @@
+# What Signalbox uses directly. Exact versions of everything, including what these need, are in requirements.lock.
+fastapi
+uvicorn
+httpx
+psycopg[binary]
+SQLAlchemy[asyncio]
+alembic
+redis
+argon2-cffi

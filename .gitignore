@@ -1,0 +1,42 @@
+# Secrets: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+credentials*.json
+
+# Local data
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+backups/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Frontend
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Logs, editors and system files
+*.log
+.claude/settings.local.json
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Private working notes
+CLAUDE.md

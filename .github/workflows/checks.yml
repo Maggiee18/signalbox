@@ -1,0 +1,44 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Read the code and nothing else. No job uses a secret, so a pull request has nothing to steal.
+permissions:
+  contents: read
+
+env:
+  POSTGRES_PASSWORD: only-for-this-run
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - name: Lint
+        run: docker compose run --rm --build --no-deps test ruff check --no-cache .
+      - name: Tests on real PostgreSQL and Redis
+        run: docker compose run --rm test
+      - name: Signalbox starts and reports ready
+        run: |
+          docker compose up --build --detach --wait signalbox daily-clean-up
+          curl --fail --silent http://127.0.0.1:8080/readyz
+
+  known-problems:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false, fetch-depth: 0}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: "3.13"}
+      - name: Packages with known security problems
+        run: |
+          pip install pip-audit==2.10.1
+          pip-audit -r requirements-dev.txt
+      - name: Dashboard packages with known security problems
+        run: npm audit --prefix dashboard --package-lock-only
+      - name: Keys committed by mistake, in every commit
+        run: docker run --rm -v "$PWD:/code:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git /code --redact --verbose

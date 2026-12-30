@@ -1,0 +1,11 @@
+{
+  "measured_at": "2026-12-29T17:54:39+00:00",
+  "calls": 1000,
+  "machine": "Linux x86_64, 4 processors",
+  "direct_typical_ms": 1.1,
+  "added_typical_ms": 6.7,
+  "added_95_percent_under_ms": 9.0,
+  "added_slowest_ms": 20.1,
+  "target_ms": 50,
+  "target_met": true
+}

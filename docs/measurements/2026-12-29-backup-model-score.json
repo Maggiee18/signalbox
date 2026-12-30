@@ -1,0 +1,15 @@
+{
+  "what": "LeadScout's scripts/eval_fewshot.py, run by the owner on a laptop straight against Groq, copied from the printed output",
+  "date": "2026-12-29",
+  "model": "openai/gpt-oss-20b",
+  "labelled_inquiries": 12,
+  "fields_each": 7,
+  "zero_shot": {"correct": 81, "total": 84, "misses": [
+    "case 1 financing: expected 'mortgage', got 'unknown'",
+    "case 4 timeline_months: expected 3, got 0.0",
+    "case 12 bedrooms: expected 2, got 3"]},
+  "few_shot": {"correct": 82, "total": 84, "misses": [
+    "case 1 financing: expected 'mortgage', got 'unknown'",
+    "case 12 bedrooms: expected 2, got 3"]},
+  "not_measured": "The main model, openai/gpt-oss-120b, has not been scored on the same cases"
+}
