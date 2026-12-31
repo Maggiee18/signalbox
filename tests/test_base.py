@@ -12,6 +12,7 @@ from signalbox.config import ConfigError, Settings
 from signalbox.db import driver_url, metadata
 
 NOWHERE = "127.0.0.1:1"
+LONG = "an invented login secret for tests"
 
 # Every column in the database. Adding one means adding it here, which is the moment to ask
 # whether it could hold someone's message or personal details.
@@ -23,7 +24,7 @@ APPROVED_COLUMNS = {
                     "provider_ms cost_usd switched switched_from switch_reason",
     "daily_totals": "app_id day model calls errors switches prompt_tokens completion_tokens cost_usd typical_ms "
                     "slowest_5_ms",
-    "owners": "id email password_hash failed_logins locked_until created_at only_one",
+    "owners": "id email password_hash failed_logins locked_until created_at code_salt code_step only_one",
     "sessions": "token_hash owner_id created_at last_seen_at expires_at",
     "alembic_version": "version_num",
 }
@@ -60,15 +61,17 @@ def test_migrations_match_the_code(database):
 BASE = {"DATABASE_URL": "postgresql://u:hunter2@db/x", "REDIS_URL": "redis://r"}
 
 
-@pytest.mark.parametrize("env", [{}, BASE, {**BASE, "GROQ_API_KEY": "k", "FAKE_BASE_URL": f"http://{NOWHERE}"},
-                                 {**BASE, "GROQ_API_KEY": "k", "SIGNALBOX_ENV": "prod"}])
+@pytest.mark.parametrize("env", [{}, BASE, {**BASE, "GROQ_API_KEY": "k"},
+                                 {**BASE, "GROQ_API_KEY": "k", "LOGIN_SECRET": "too short"},
+                                 {**BASE, "GROQ_API_KEY": "k", "LOGIN_SECRET": LONG, "FAKE_BASE_URL": f"http://{NOWHERE}"},
+                                 {**BASE, "GROQ_API_KEY": "k", "LOGIN_SECRET": LONG, "SIGNALBOX_ENV": "prod"}])
 def test_unsafe_settings_stop_the_start(env):
     with pytest.raises(ConfigError):
         Settings.from_env(env)
 
 
 def test_settings_never_print_secrets():
-    shown = repr(Settings.from_env({**BASE, "GROQ_API_KEY": "gsk_secret"}))
-    assert "gsk_secret" not in shown and "hunter2" not in shown
+    shown = repr(Settings.from_env({**BASE, "GROQ_API_KEY": "gsk_secret", "LOGIN_SECRET": LONG}))
+    assert LONG not in shown and "gsk_secret" not in shown and "hunter2" not in shown
 
 

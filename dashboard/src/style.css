@@ -91,6 +91,7 @@ pre { background: var(--surface); padding: 1rem; white-space: pre-wrap; border-r
 .sign-in h1 { margin: 1rem 0 1.5rem; }
 .sign-in form { display: grid; gap: 1rem; width: min(20rem, 100%); }
 .sign-in label { display: grid; gap: .25rem; }
+.sign-in .hint { margin: -.75rem 0 0; font-size: .875rem; color: var(--quiet); }
 .sign-in input { font: inherit; padding: .6rem .75rem; border: 1px solid var(--quiet); border-radius: 6px; background: var(--surface); color: var(--ink); min-width: 0; }
 
 @media (max-width: 36rem) {

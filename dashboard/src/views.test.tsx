@@ -154,3 +154,9 @@ test('both pages say when a day starts', () => {
   expect(show(<Overview apps={[app()]} />)).toContain('A day starts at midnight in India')
   expect(show(<UsageView name="leadscout" days="7" usage={usage()} />)).toContain('A day starts at midnight in India')
 })
+
+test('sign in asks for the authenticator code, and lets a phone fill it in', () => {
+  const html = show(<SignIn onSubmit={NOTHING} />)
+  expect(html).toMatch(/<input[^>]*name="code"/)
+  expect(html).toContain('autoComplete="one-time-code"')
+})

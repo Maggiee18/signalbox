@@ -91,6 +91,8 @@ owners = Table(
     Column("failed_logins", Integer, nullable=False, server_default="0"),
     Column("locked_until", DateTime(timezone=True)),
     Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("code_salt", Text),        # empty until an authenticator app is set up
+    Column("code_step", BigInteger),  # the last code used, so no code works twice
     # always true and unique, so the database itself refuses a second owner
     Column("only_one", Boolean, nullable=False, unique=True, server_default="true"),
     CheckConstraint("only_one", name="there_is_one_owner"),

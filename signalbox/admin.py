@@ -11,11 +11,11 @@ from decimal import Decimal
 from sqlalchemy import insert, select, update
 from sqlalchemy.exc import IntegrityError
 
-from signalbox import keys, limits, owner, providers, records, switching
+from signalbox import authenticator, keys, limits, owner, providers, records, switching
 from signalbox.app import make_redis
 from signalbox.catalogue import GROQ_MODELS, catalogue
 from signalbox.config import ConfigError, Settings
-from signalbox.db import app_keys, apps, make_engine
+from signalbox.db import app_keys, apps, make_engine, owners
 
 # The first three match the figures in Groq's rate limit table on 29 December 2026.
 DEFAULT_LIMITS = {"requests_per_minute": 10, "requests_per_day": 100, "tokens_per_day": 200_000,
@@ -77,6 +77,24 @@ def new_password():
     return password
 
 
+async def set_authenticator(conn, settings):
+    """Nothing is saved until the phone shows a right code, so a typing mistake can't lock the owner out."""
+    if not (await conn.execute(select(owners.c.id))).one_or_none():
+        raise CommandError("There is no owner yet. Use: create-owner")
+    if not settings.login_secret:
+        raise CommandError("Add a LOGIN_SECRET to .env first, then restart Signalbox.")
+    salt = authenticator.new_salt()
+    key = authenticator.in_fours(authenticator.setup_key(settings.login_secret, salt))
+    code = await asyncio.to_thread(input, (
+        f"In your authenticator app, choose to enter a setup key and type this one:\n\n  {key}\n\n"
+        "Keep it private. Now type the 6 digit code the app shows: "))
+    step = authenticator.matching_step(settings.login_secret, salt, code)
+    if step is None:
+        raise CommandError("That code isn't right, so nothing was changed. Check your phone's clock and try again.")
+    await owner.set_authenticator(conn, salt, step)
+    return "Set up the authenticator and signed out every browser. Your next sign in needs a new code."
+
+
 async def command(args, conn, redis, settings):
     chosen = {k: getattr(args, k) for k in DEFAULT_LIMITS if getattr(args, k, None) is not None}
     if args.command == "create-app":
@@ -134,6 +152,8 @@ async def command(args, conn, redis, settings):
         if not await owner.set_password(conn, new_password()):
             raise CommandError("There is no owner yet. Use: create-owner")
         return "Changed the password and signed out every browser."
+    if args.command == "set-authenticator":
+        return await set_authenticator(conn, settings)
     if args.command == "clean-up":
         return f"Rolled up and deleted {await records.clean_up(conn)} old records."
     raise CommandError("Unknown command.")
@@ -175,6 +195,7 @@ def parser():
     sub.add_parser("revoke-key", help="turn a key off").add_argument("hint", help="the key's first 10 characters")
     sub.add_parser("create-owner", help="make the one login for the dashboard").add_argument("email")
     sub.add_parser("set-password", help="change the owner's password, unlock it and sign out every browser")
+    sub.add_parser("set-authenticator", help="set up the phone app for sign in codes, or replace a lost phone")
     sub.add_parser("list", help="show apps and keys")
     sub.add_parser("clean-up", help="roll up and delete records older than 30 days")
     return root

@@ -1,0 +1,26 @@
+# The only part of Signalbox the internet can reach. It gets and renews the HTTPS certificate by itself,
+# sends plain HTTP to HTTPS, and passes on the visitor's real address, ignoring any address they claim.
+{
+	admin off
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 30s
+			idle 2m
+		}
+	}
+	# These two would write visitors' addresses when something fails. Signalbox's own log covers failures.
+	log default {
+		exclude http.log.error http.handlers.reverse_proxy
+	}
+}
+
+{$DOMAIN} {
+	header Strict-Transport-Security "max-age=31536000"
+	request_body {
+		max_size 300KB
+	}
+	# Says which store is down, which is only for the server itself
+	respond /readyz 404
+	reverse_proxy signalbox:8080
+}

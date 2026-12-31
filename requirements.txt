@@ -7,3 +7,4 @@ SQLAlchemy[asyncio]
 alembic
 redis
 argon2-cffi
+pyotp

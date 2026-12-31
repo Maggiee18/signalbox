@@ -131,8 +131,8 @@ function Dashboard() {
   }, [])
   if (session === undefined) return null
   if (!session) {
-    return <SignIn error={error} onSubmit={(email, password) => {
-      api.signIn(email, password).then((s) => { setError(''); setSession(s) }, (e: ApiError) => setError(e.message))
+    return <SignIn error={error} onSubmit={(email, password, code) => {
+      api.signIn(email, password, code).then((s) => { setError(''); setSession(s) }, (e: ApiError) => setError(e.message))
     }} />
   }
   return (

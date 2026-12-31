@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from redis.exceptions import RedisError
 from sqlalchemy import delete, insert, text, update
 
+from signalbox import authenticator
 from signalbox.db import owners, sessions
 from signalbox.gateway import Refused, read_body
 
@@ -41,7 +42,14 @@ UPDATE owners SET
     locked_until = CASE WHEN locked_until IS NULL AND failed_logins + 1 >= :tries
                         THEN now() + make_interval(mins => :minutes) END
 WHERE email = :email AND (locked_until IS NULL OR locked_until <= now())
-RETURNING id, password_hash
+RETURNING id, password_hash, code_salt
+""")
+
+# Uses up the code in the same step that clears the mistakes, so one code can't sign in twice.
+FINISH_LOGIN = text("""
+UPDATE owners SET failed_logins = 0, locked_until = NULL, code_step = COALESCE(CAST(:step AS bigint), code_step)
+WHERE id = :id AND code_salt IS NOT DISTINCT FROM CAST(:salt AS text)
+  AND (CAST(:step AS bigint) IS NULL OR code_step IS NULL OR code_step < CAST(:step AS bigint))
 """)
 
 FIND_SESSION = text("""
@@ -56,6 +64,7 @@ class Login(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True)
     email: str
     password: str
+    code: str = ""
 
 
 def verify(password_hash, password):
@@ -75,6 +84,12 @@ async def set_password(conn, password):
     changed = await conn.execute(update(owners).values(password_hash=hasher.hash(password), failed_logins=0,
                                                        locked_until=None))
     return changed.rowcount
+
+
+async def set_authenticator(conn, salt, step):
+    """Replaces any earlier phone and ends every session. The code typed at setup is already used up."""
+    await conn.execute(delete(sessions))
+    await conn.execute(update(owners).values(code_salt=salt, code_step=step))
 
 
 def token_hash(token):
@@ -133,12 +148,26 @@ async def login(request: Request):
                       LOCK_MINUTES * 60)
     right = len(sent.password) <= LONGEST_PASSWORD and await asyncio.to_thread(
         verify, found.password_hash if found else NOBODY, sent.password)
+    # One answer for every mistake, so nobody learns that they guessed the password
+    wrong = Refused(401, "wrong_login", "Wrong email, password or code.")
     if not (found and right):
-        raise Refused(401, "wrong_login", "Wrong email or password.")
+        raise wrong
+    step = None
+    if found.code_salt:
+        if not state.settings.login_secret:
+            raise Refused(503, "login_unavailable", "LOGIN_SECRET is missing from the server's settings.")
+        step = authenticator.matching_step(state.settings.login_secret, found.code_salt, sent.code)
+        if step is None:
+            raise wrong
+    elif state.settings.env == "production":
+        raise Refused(403, "no_authenticator", "Set up an authenticator app first, with the set-authenticator "
+                                               "command on the server.")
 
     token = secrets.token_urlsafe(32)
     async with state.engine.begin() as conn:
-        await conn.execute(update(owners).where(owners.c.id == found.id).values(failed_logins=0, locked_until=None))
+        finished = await conn.execute(FINISH_LOGIN, {"id": found.id, "salt": found.code_salt, "step": step})
+        if not finished.rowcount:
+            raise wrong
         await conn.execute(text("DELETE FROM sessions WHERE expires_at < now()"))
         await conn.execute(text("INSERT INTO sessions (token_hash, owner_id, expires_at) "
                                 "VALUES (:token_hash, :owner_id, now() + make_interval(hours => :hours))"),

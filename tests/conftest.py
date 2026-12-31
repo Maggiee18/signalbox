@@ -7,6 +7,7 @@ must contain "test".
 import asyncio
 import contextlib
 import os
+import re
 import socket
 import threading
 import time
@@ -14,6 +15,7 @@ import uuid
 
 import httpx
 import psycopg
+import pyotp
 import pytest
 import redis
 import uvicorn
@@ -26,8 +28,15 @@ from signalbox.config import Settings
 
 DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "")
 REDIS_URL = os.environ.get("TEST_REDIS_URL", "")
+LOGIN_SECRET = "an invented secret, only for these tests"
 if "test" not in DATABASE_URL.rsplit("/", 1)[-1] or not REDIS_URL:
     pytest.exit("Set TEST_REDIS_URL, and TEST_DATABASE_URL to a database with 'test' in its name.", 2)
+
+
+def proxy_options(settings):
+    """The real server's own choice of whose word to take about a visitor's address."""
+    from signalbox.config import proxy_options
+    return proxy_options(settings) if settings else {}
 
 
 def free_port():
@@ -40,7 +49,8 @@ def free_port():
 def serve(app):
     """Run an app on a real port in a background thread."""
     port = free_port()
-    server = uvicorn.Server(uvicorn.Config(app, port=port, log_config=None, access_log=False))
+    server = uvicorn.Server(uvicorn.Config(app, port=port, log_config=None, access_log=False,
+                                           **proxy_options(getattr(app.state, "settings", None))))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     while not server.started:
@@ -79,6 +89,7 @@ def fake():
 def make_settings(fake):
     def make(**changes):
         return Settings(**{"database_url": DATABASE_URL, "redis_url": REDIS_URL, "env": "test",
+                           "login_secret": LOGIN_SECRET,
                            "fake_base_url": fake, "provider_timeout": 1.0, "main_timeout": 0.5, "backup_timeout": 0.5,
                            **changes})
     return make
@@ -94,6 +105,7 @@ def signalbox_url(database, counters, make_settings):
 def cli(database, fake, monkeypatch):
     """Runs an owner command the way the terminal does."""
     for name, value in {"DATABASE_URL": DATABASE_URL, "REDIS_URL": REDIS_URL, "SIGNALBOX_ENV": "test",
+                        "LOGIN_SECRET": LOGIN_SECRET,
                         "FAKE_BASE_URL": fake}.items():
         monkeypatch.setenv(name, value)
     return lambda *argv: asyncio.run(admin.main(argv))
@@ -168,8 +180,39 @@ def visitor(signalbox_url):
 
 @pytest.fixture
 def sign_in(owner_account, visitor):
-    return lambda email=EMAIL, password=PASSWORD, headers=None: visitor().post(
-        "/api/login", json={"email": email, "password": password}, headers=headers)
+    return lambda email=EMAIL, password=PASSWORD, headers=None, **more: visitor().post(
+        "/api/login", json={"email": email, "password": password, **more}, headers=headers)
+
+
+class Phone:
+    """The owner's authenticator app. later=1 is the code it will show in 30 seconds."""
+
+    def __init__(self, setup_key):
+        self.setup_key = setup_key
+        self.app = pyotp.TOTP(setup_key.replace(" ", ""))
+
+    def code(self, later=0):
+        return self.app.at(time.time() + 30 * later)
+
+
+@pytest.fixture
+def set_up_phone(cli, owner_account, monkeypatch):
+    """Runs the setup command, and types the code that a phone would show for the key it prints."""
+    def run(typed_code=None):
+        phones = []
+
+        def answer(prompt=""):
+            phones.append(Phone(re.search(r"((?:[A-Z2-7]{4} ){7}[A-Z2-7]{4})", prompt)[1]))
+            return typed_code or phones[0].code()
+        monkeypatch.setattr("builtins.input", answer)
+        cli("set-authenticator")
+        return phones[0]
+    return run
+
+
+@pytest.fixture
+def phone(set_up_phone):
+    return set_up_phone()
 
 
 @pytest.fixture

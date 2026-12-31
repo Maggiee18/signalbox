@@ -79,6 +79,9 @@ Tested on a local copy with a fake model and invented data. The live site was no
 | App keys | Identify the app | PostgreSQL, as a hash | Until revoked | Shown once when created |
 | Provider keys | Call the model | Server environment | Until replaced | Server only |
 | Owner email and password hash | Login | PostgreSQL | Until deleted | Owner |
+| Authenticator salt and last code used | Second proof at sign in | PostgreSQL. The other half, `LOGIN_SECRET`, is only in the server's settings | Until replaced | Server only |
+| Visitor address | Counting sign in tries | Redis | 60 seconds | Server only |
+| Daily backup of the above, without sessions | Recovery | The server's `backups` folder | The newest 7 | Owner |
 | Test cases | Release check | GitHub | With the project | Public, so invented data only |
 
 A daily job deletes expired records. One command deletes everything belonging to an app.
@@ -96,7 +99,9 @@ A daily job deletes expired records. One command deletes everything belonging to
 | Forced calls to internal addresses | Provider addresses are fixed in server settings, redirects are off | Test that a request can't change the address |
 | Prompt injection | Signalbox never acts on replies: no tools, no code, no database queries. Each app must still check its own output | Attack cases in the test set |
 | Script injection in the dashboard | Text is escaped, strict content security policy | Test with script text in every field |
-| Stolen login or forged request | Argon2id, secure cookies, CSRF tokens, lockout, expiring sessions, an authenticator code before going public | Login and session tests |
+| Stolen login or forged request | Argon2id, secure cookies, CSRF tokens, lockout, expiring sessions, an authenticator code that works once and is required on a public server | Login and session tests |
+| Visitor faking their address to dodge the sign in limit | Only the HTTPS server's exact address is believed, and it ignores what visitors claim | Eleven tries with made up addresses are still limited |
+| Stolen backup | No sessions, app keys only as hashes, and no way to make authenticator codes from it | Codes made without `LOGIN_SECRET` are refused |
 | Unsafe package or leaked key | Pinned versions, package and secret scans on every pull request | Scan results in GitHub |
 | A pull request stealing keys | Pull requests from forks never receive secrets | Workflow review |
 

@@ -1,0 +1,65 @@
+# Added on the public server, by this line in its .env:   COMPOSE_FILE=docker-compose.yml:docker-compose.live.yml
+# HTTPS in front, no other way in, the strict settings, and a backup every day.
+
+x-short-logs: &short-logs
+  logging: {driver: json-file, options: {max-size: 10m, max-file: "3"}}
+
+services:
+  caddy:
+    <<: *short-logs
+    image: caddy:2.11.9-alpine
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    environment: {DOMAIN: "${DOMAIN:?Set DOMAIN in .env}"}
+    ports: ["80:80", "443:443"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "certificates:/data", "caddy-settings:/config"]
+    networks: {front: {ipv4_address: 172.29.77.200}}
+    restart: unless-stopped
+    depends_on: {signalbox: {condition: service_healthy}}
+
+  signalbox:
+    <<: *short-logs
+    ports: !reset []  # reachable only through Caddy
+    networks: [front]
+    environment:
+      SIGNALBOX_ENV: production
+      FAKE_BASE_URL: ""
+      LOGIN_SECRET: ${LOGIN_SECRET:?Set LOGIN_SECRET in .env}
+      TRUSTED_PROXY: 172.29.77.200
+
+  postgres: {<<: *short-logs, restart: unless-stopped}
+  redis: {<<: *short-logs, restart: unless-stopped}
+  daily-clean-up: *short-logs
+
+  # Restore:   docker compose run --rm backup restore FILE     (see the README)
+  backup:
+    <<: *short-logs
+    image: postgres:16.16-alpine
+    user: "1000:1000"  # the server's own user, so you can copy the files
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    working_dir: /backups
+    tmpfs: [/tmp]
+    entrypoint: ["sh", "/backup.sh"]
+    command: ["every-day"]
+    environment: {PGHOST: postgres, PGUSER: signalbox, PGDATABASE: signalbox, PGPASSWORD: "${POSTGRES_PASSWORD}"}
+    volumes: ["./scripts/backup.sh:/backup.sh:ro", "./backups:/backups"]
+    networks: [stores]
+    restart: unless-stopped
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:  # unhealthy when the newest backup is more than 26 hours old
+      test: ["CMD-SHELL", "find /backups -name '*.dump' -mmin -1560 | grep -q ."]
+      interval: 60s
+      start_period: 60s
+      start_interval: 2s
+
+networks:
+  front: {ipam: {config: [{subnet: 172.29.77.0/24, ip_range: 172.29.77.0/25}]}}
+
+volumes:
+  certificates: {}
+  caddy-settings: {}

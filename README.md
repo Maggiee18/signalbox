@@ -2,7 +2,7 @@
 
 A gateway that keeps AI apps reliable. It sits between an app and its AI model, records cost, speed and failures, switches to a backup model when one fails, and blocks code changes that make answers worse.
 
-**Status:** steps 1 to 4 of 6 are built: the gateway, app keys, limits, call records, the owner login and dashboard, automatic switching and the release check. The release check has its first real score and still needs its first blocked pull request.
+**Status:** steps 1 to 4 of 6 are built: the gateway, app keys, limits, call records, the owner login and dashboard, automatic switching and the release check, which has blocked its first worse prompt. Step 5, running it on a public server, is being prepared.
 
 ![The dashboard with three apps: one healthy, one on its backup model and one failing](docs/dashboard.png)
 
@@ -32,6 +32,21 @@ docker compose exec signalbox python -m signalbox.admin create-owner you@example
 ```
 
 Then sign in at http://127.0.0.1:8080. There is no signup page, and the database refuses a second owner. Five wrong passwords lock the login for 15 minutes. If you are locked out or forget the password, run `set-password` the same way.
+
+## Add an authenticator app
+
+A 6 digit code from your phone, on top of the password. A public server refuses every sign in until this is set up. On your own computer it is optional.
+
+1. Put 32 or more random letters and numbers in `.env` as `LOGIN_SECRET`, then run `docker compose up --detach`.
+2. Run this, and type the key it shows into your phone's authenticator app:
+
+   ```
+   docker compose exec signalbox python -m signalbox.admin set-authenticator
+   ```
+
+Nothing is saved until you type a right code back. Each code works once. For a lost phone, run the same command on the server again: the old phone stops working and every browser is signed out.
+
+The database doesn't hold the phone's secret. It is made from a random value in the database and `LOGIN_SECRET`, so a stolen backup can't make codes. If you change `LOGIN_SECRET`, set the app up again.
 
 ## Score the backup model
 
@@ -190,10 +205,35 @@ On 29 December 2026, on a Windows laptop:
 
 On 30 December 2026 the dashboard showed real calls from that local LeadScout, with their speed, tokens and cost.
 
+## Run it on a public server
+
+The same Docker setup, plus `docker-compose.live.yml`. That file adds [Caddy](https://caddyserver.com) for HTTPS, closes every other way in, turns on the strict settings and makes a backup every day. It isn't tied to one hosting company.
+
+1. Point a domain name at the server, open only ports 80 and 443 to everyone, and allow SSH from your own address only. Use IPv4 only: with IPv6, Docker can hide the visitor's real address.
+2. As the server's first user, clone this repository and run `mkdir backups`.
+3. In `.env`, set `POSTGRES_PASSWORD`, `GROQ_API_KEY`, `LOGIN_SECRET`, `DOMAIN`, and this line:
+
+   ```
+   COMPOSE_FILE=docker-compose.yml:docker-compose.live.yml
+   ```
+
+4. Run `docker compose up --build --detach`, then `create-owner` and `set-authenticator`.
+
+| Backups | |
+|---|---|
+| Made | Every day, in `backups`. The newest 7 are kept, so a deleted call record can live up to a week longer there |
+| Left out | Sign in sessions, and today's limit counters, which restart from zero |
+| Copy one off the server | From your laptop: `scp you@server:signalbox/backups/FILE .` |
+| Restore | `docker compose stop signalbox daily-clean-up`, then `docker compose run --rm backup restore FILE`, then `docker compose up --detach` |
+
+A restore works completely or changes nothing. A backup holds your email and password hash, so keep copies private.
+
+To check all of this on your own computer, on Linux or in GitHub's checks: `docker compose build signalbox && scripts/check_live.sh`.
+
 ## NOT TESTED
 
 - How much a single field's score moves on its own. The noise was measured on 12 of the 50 cases, and only for the total.
 - A real switch to the backup. Switching was tested with fake models only.
 - The two models on the same labelled cases. They were scored on different sets, so the results above don't compare them.
-- An outside security review of the login. An authenticator code is still needed before Signalbox runs on a public address.
+- An outside security review of the login. The authenticator code, HTTPS and backups below are built and tested, but not yet used on a public server.
 - Many calls at once for a long time. The load test is in step 5.

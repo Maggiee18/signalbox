@@ -26,6 +26,9 @@ jobs:
         run: |
           docker compose up --build --detach --wait signalbox daily-clean-up
           curl --fail --silent http://127.0.0.1:8080/readyz
+          docker compose down --volumes
+      - name: The public server's setup, and restoring a backup
+        run: scripts/check_live.sh
 
   known-problems:
     runs-on: ubuntu-24.04

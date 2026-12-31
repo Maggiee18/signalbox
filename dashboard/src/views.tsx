@@ -216,11 +216,11 @@ export function Keys({ keys, newKey, onCreate, onRevoke }: {
   )
 }
 
-export function SignIn({ error, onSubmit }: { error?: string; onSubmit: (email: string, password: string) => void }) {
+export function SignIn({ error, onSubmit }: { error?: string; onSubmit: (email: string, password: string, code: string) => void }) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    onSubmit(String(form.get('email')), String(form.get('password')))
+    onSubmit(String(form.get('email')), String(form.get('password')), String(form.get('code')))
   }
   return (
     <main className="sign-in">
@@ -229,6 +229,8 @@ export function SignIn({ error, onSubmit }: { error?: string; onSubmit: (email: 
       <form onSubmit={submit}>
         <label>Email<input name="email" type="email" autoComplete="username" required autoFocus /></label>
         <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
+        <label>Code from your authenticator app<input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} aria-describedby="code-help" /></label>
+        <p id="code-help" className="hint">Leave this empty if you haven't set one up.</p>
         {error && <p className="trouble" role="alert">{error}</p>}
         <button>Sign in</button>
       </form>

@@ -61,7 +61,7 @@ const at = (name: string) => `/apps/${encodeURIComponent(name)}`
 
 export const api = {
   session: () => send<Session>('GET', '/session').then(remember),
-  signIn: (email: string, password: string) => send<Session>('POST', '/login', { email, password }).then(remember),
+  signIn: (email: string, password: string, code: string) => send<Session>('POST', '/login', { email, password, code }).then(remember),
   signOut: () => send('POST', '/logout'),
   apps: () => send<{ apps: AppSummary[] }>('GET', '/apps').then((r) => r.apps),
   usage: (name: string, days: string) => send<Usage>('GET', `${at(name)}/usage?days=${days}`),

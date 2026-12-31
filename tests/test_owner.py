@@ -82,10 +82,11 @@ def test_login_is_refused_when_tries_cannot_be_counted(owner_account, make_setti
 
 
 @pytest.mark.parametrize("env,secure", [("test", False), ("production", True)])
-def test_cookie_is_locked_down(owner_account, make_settings, env, secure):
+def test_cookie_is_locked_down(phone, make_settings, env, secure):
     changes = {"env": env, "groq_api_key": "k", "fake_base_url": ""} if secure else {}
     with serve(create_app(make_settings(**changes))) as url:
-        cookie = httpx.post(f"{url}/api/login", json={"email": EMAIL, "password": PASSWORD}).headers["set-cookie"]
+        cookie = httpx.post(f"{url}/api/login", json={"email": EMAIL, "password": PASSWORD,
+                                                       "code": phone.code(1)}).headers["set-cookie"]
     assert "HttpOnly" in cookie and "SameSite=strict" in cookie and "Path=/" in cookie
     assert ("; Secure" in cookie) is secure and cookie.startswith("__Host-") is secure
 

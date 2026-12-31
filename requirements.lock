@@ -23,6 +23,7 @@ psycopg==3.3.11
 pycparser==3.12
 pydantic==2.14.4
 pydantic_core==2.50.5
+pyotp==2.12.5
 redis==8.2.1
 SQLAlchemy==2.1.10
 starlette==1.11.2
