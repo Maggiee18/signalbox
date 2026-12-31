@@ -43,5 +43,5 @@
     "case 48 budget"
   ],
   "first_rule_2_points_total": "passed",
-  "rule_with_4_points_per_field": "blocked, marked again from this result without calling the model"
+  "rule_with_4_points_per_field": "BLOCKED by GitHub in attempt 3 of the same run, using the saved replies, with 0 new calls"
 }
