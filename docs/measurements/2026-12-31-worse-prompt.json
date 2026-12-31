@@ -1,0 +1,47 @@
+{
+  "what": "LeadScout pull request 7: a prompt changed on purpose to count timelines in weeks",
+  "date": "2026-12-31 UTC",
+  "run": "https://github.com/Maggiee18/leadscout/actions/runs/52817908140 (attempt 2)",
+  "model": "openai/gpt-oss-120b",
+  "correct": 343,
+  "total": 350,
+  "approved_correct": 349,
+  "new_calls_in_attempt_2": 22,
+  "got_worse": {
+    "timeline_months": {
+      "13": [
+        2,
+        8
+      ],
+      "18": [
+        0.5,
+        2
+      ],
+      "29": [
+        0.5,
+        2
+      ],
+      "30": [
+        1,
+        4
+      ],
+      "31": [
+        0.5,
+        2
+      ],
+      "41": [
+        2,
+        6
+      ],
+      "49": [
+        1,
+        4
+      ]
+    }
+  },
+  "got_better": [
+    "case 48 budget"
+  ],
+  "first_rule_2_points_total": "passed",
+  "rule_with_4_points_per_field": "blocked, marked again from this result without calling the model"
+}

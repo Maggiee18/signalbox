@@ -112,6 +112,23 @@ def run(command, change, base=None, *more):
     return check.main([command, *where, "--pause", "0", *more])
 
 
+@pytest.mark.parametrize(("wrong", "result"), [(5, 0), (6, 1), (10, 1)])
+def test_breaking_one_field_is_blocked_even_when_the_total_barely_moves(main, change, wrong, result, capsys):
+    """With 7 fields, 7 more wrong answers are only 2 points of the total. A real worse prompt passed that way."""
+    def widen(cases):
+        cases["fields"] += [f"extra{i}" for i in range(5)]
+        for case in cases["cases"]:
+            case["expected"].update({f"extra{i}": None for i in range(5)})
+    for copy in (main, change):
+        copy.json("cases.json", widen)
+        assert run("approve", copy) == 0
+    change.prompt(f"new wrong {wrong}")
+    capsys.readouterr()
+    assert run("check", change, main) == result
+    said = capsys.readouterr().out
+    assert ("`n` lost" in said) == ("BLOCKED" in said) == bool(result)
+
+
 def test_an_unrelated_change_passes_without_calling_the_model(main, change):
     (change.root / "readme.txt").write_text("hello")
     (change.root / "no-key").touch()  # so a pull request from a fork passes too

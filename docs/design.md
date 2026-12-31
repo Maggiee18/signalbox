@@ -50,7 +50,7 @@ GitHub pull request ──▶ release check ──▶ pass or block
 5. After 5 failures in 60 seconds, that model is skipped for 30 seconds, then tested with one call.
 6. It returns the reply and records the details in section 5.
 
-**Release check.** Each app has labelled test cases. LeadScout has 12 today and will grow to about 50, with Maggie checking every label. The check compares accuracy with the last approved result and blocks the merge on a drop of more than 2 points. Replies are cached by model, prompt and input, so unchanged cases cost nothing. It runs only when a prompt, model or scoring file changes, because Groq's docs list 100 requests a day per model and the live app shares that allowance.
+**Release check.** Each app has labelled test cases. LeadScout has 12 today and will grow to about 50, with Maggie checking every label. The check compares accuracy with the last approved result and blocks the merge on a drop of more than 2 points in total, or 4 points in any one field, because the total can hide one broken field. Replies are cached by model, prompt and input, so unchanged cases cost nothing. It runs only when a prompt, model or scoring file changes, because Groq's docs list 100 requests a day per model and the live app shares that allowance.
 
 **Dashboard.** Calls, estimated cost, speed (typical and slowest 5%), errors, switches and test history for each app. On a free plan, cost means "what this would cost at list price" and is labelled that way.
 
@@ -136,4 +136,4 @@ These are targets, not results. Only measured numbers go on the resume.
 
 ## 10. Decisions made for you, change any of them
 
-The name Signalbox (it was Nazar until 31 December 2026); 30 days of records; a drop of 2 points blocks a merge; one owner login with no public signup; refusing calls when Redis is down.
+The name Signalbox (it was Nazar until 31 December 2026); 30 days of records; a drop of more than 2 points in total, or 4 in one field, blocks a merge; one owner login with no public signup; refusing calls when Redis is down.

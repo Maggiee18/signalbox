@@ -100,7 +100,7 @@ docker compose exec signalbox python -m signalbox.admin check-model llama-3.3-70
 
 `release_check/check.py` blocks a pull request that makes an app's answers worse. It is one file that needs only Python, and each app keeps a copy of it in its own `release_check` folder.
 
-It asks the changed app every labelled test case, then compares the score with the one approved on the main branch. A drop of more than 2 points blocks the merge.
+It asks the changed app every labelled test case, then compares the score with the one approved on the main branch. A drop of more than 2 points in total, or 4 points in any one field, blocks the merge.
 
 | Rule | Why |
 |---|---|
@@ -164,6 +164,7 @@ To work on the dashboard itself, start Signalbox, then in the `dashboard` folder
 | Backup model's answers, `openai/gpt-oss-20b` | 82 of 84 fields correct (97.6%) | LeadScout's 12 labelled cases with few shot examples, run once straight against Groq. [Saved result](docs/measurements/2026-12-29-backup-model-score.json) |
 | Main model's answers, `openai/gpt-oss-120b` | 349 of 350 fields correct (99.7%) | The release check's 50 labelled, invented messages, run once straight against Groq. The miss is a message that tricked the model into a false budget. [Saved result](docs/measurements/2026-12-30-release-check-score.json) |
 | How much that score moves on its own | 1.2 points | 12 of those messages, three rounds. [Saved result](docs/measurements/2026-12-30-release-check-score.json) |
+| A deliberately worse prompt, asked to count months as weeks | 343 of 350 (98.0%), with 7 timelines wrong | Run by GitHub on a LeadScout pull request. The first rule, 2 points in total, **let it through**. That is why the rule for one field exists. [Saved result](docs/measurements/2026-12-31-worse-prompt.json) |
 
 To repeat the speed test, start Signalbox the way "Try it without Groq" describes, then make an app with high limits and a key for it:
 
@@ -191,7 +192,7 @@ On 30 December 2026 the dashboard showed real calls from that local LeadScout, w
 
 ## NOT TESTED
 
-- The release check blocking a real pull request with a worse prompt. That was only tried with a pretend model: the first real try ran out of Groq's 100 requests a day and stayed red. The noise was measured on 12 of the 50 cases.
+- The rule for one field blocking a real pull request on GitHub. Marked again on a computer, the saved result above is blocked. The noise was measured on 12 of the 50 cases, and not for each field.
 - A real switch to the backup. Switching was tested with fake models only.
 - The two models on the same labelled cases. They were scored on different sets, so the results above don't compare them.
 - An outside security review of the login. An authenticator code is still needed before Signalbox runs on a public address.
