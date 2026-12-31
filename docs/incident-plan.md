@@ -28,7 +28,7 @@ If people's personal details may have been seen by someone else, get qualified a
 
 ## Undo the LeadScout connection
 
-Put LeadScout's old settings back on Render. It then calls Groq directly, as it did before.
+On Render, in LeadScout's **Environment** page: rename `GROQ_API_KEY_OFF` back to `GROQ_API_KEY`, delete `LLM_BASE_URL` and `LLM_MAX_RETRIES`, then save and deploy. LeadScout then calls Groq directly, as it did before.
 
 ## Practise it
 

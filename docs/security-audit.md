@@ -2,7 +2,7 @@
 
 31 December 2026. A self review by the builder, with Claude, against the threat model in [design.md](design.md). It isn't an outside review, and it doesn't claim Signalbox is fully secure.
 
-**Result:** no critical or high findings are known. One medium finding is open and must be closed before LeadScout connects. Two others were closed by the owner's settings, which Claude can't check directly. The live server passed all 25 of its checks.
+**Result:** no critical or high findings are known. No medium finding is waiting for work. Two were closed by the owner's settings, which Claude can't check directly. The live server passed all 25 of its checks.
 
 ## Findings
 
@@ -11,7 +11,7 @@
 | MEDIUM | Ubuntu installs its own security fixes, but a kernel fix needs a restart, and Docker and the app's packages aren't covered. On the day the server was made, it had a critical network flaw (CVE-2026-98432) until it was updated and restarted | Automatic restarts at 3 AM India time. Update Docker and Signalbox's packages by hand once a month | Fixed on 31 December 2026, apart from the monthly update, which is a habit to keep. The restart setting is on, but a night restart hasn't been seen yet |
 | MEDIUM | Every backup is on the same server. If the server or the AWS account is lost, so are the backups. The AWS free plan ends by 5 May 2027 | Turn on daily snapshots, and copy one backup to the laptop each week | Daily snapshots turned on by the owner on 31 December 2026. The first one hasn't been seen yet, and the weekly copy is a habit to keep |
 | MEDIUM | Whoever controls the AWS, GitHub or DuckDNS account can take over the server, the code or the web address | Two step sign in on AWS, GitHub, and the account used for DuckDNS | Turned on for all three, as reported by the owner on 31 December 2026 |
-| MEDIUM, before LeadScout connects | LeadScout's privacy page names Groq but not Signalbox or its server in Sydney, which lead text will pass through. Signalbox doesn't save the text | Update the page before the switch | Open |
+| MEDIUM, before LeadScout connects | LeadScout's privacy page names Groq but not Signalbox or its server in Sydney, which lead text will pass through. Signalbox doesn't save the text | Update the page before the switch | Fixed in the code on 31 December 2026. The owner saw it on the live page the same day, before the switch |
 | LOW | Five wrong tries made the sign in answer "locked", but only for the real owner's email, so a stranger could find out which email is right | One answer for every wrong try and for a locked login | Fixed, with a test that failed first |
 | LOW | A stranger who knows the owner's email can keep the sign in locked. App calls keep working | Accepted. Running `set-password` on the server unlocks it | Accepted |
 | LOW | No limit for each address on wrong app keys, and no memory limit for each container. A flood could slow or stop Signalbox | Accepted while traffic is small. Keys are 256 random bits, so guessing isn't realistic, and LeadScout falls back to its own rules | Accepted |

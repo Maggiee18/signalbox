@@ -2,7 +2,7 @@
 
 A gateway that keeps AI apps reliable. It sits between an app and its AI model, records cost, speed and failures, switches to a backup model when one fails, and blocks code changes that make answers worse.
 
-**Status:** steps 1 to 4 of 6 are built: the gateway, app keys, limits, call records, the owner login and dashboard, automatic switching and the release check, which has blocked its first worse prompt. Step 5 is under way: Signalbox runs on a public server, has passed a load test and had a security review by its builder. Connecting the live LeadScout comes next.
+**Status:** steps 1 to 4 of 6 are built: the gateway, app keys, limits, call records, the owner login and dashboard, automatic switching and the release check, which has blocked its first worse prompt. Step 5 is built too: Signalbox runs on a public server, has passed a load test and had a security review by its builder, and the live LeadScout has used it since 31 December 2026. Step 6, ForgeAI and then PitchMirror, comes next.
 
 ![The dashboard with three apps: one healthy, one on its backup model and one failing](docs/dashboard.png)
 
