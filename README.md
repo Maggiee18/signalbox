@@ -2,7 +2,7 @@
 
 A gateway that keeps AI apps reliable. It sits between an app and its AI model, records cost, speed and failures, switches to a backup model when one fails, and blocks code changes that make answers worse.
 
-**Status:** steps 1 to 4 of 6 are built: the gateway, app keys, limits, call records, the owner login and dashboard, automatic switching and the release check, which has blocked its first worse prompt. Step 5 is under way: Signalbox runs on a public server, and the load test and security audit come next.
+**Status:** steps 1 to 4 of 6 are built: the gateway, app keys, limits, call records, the owner login and dashboard, automatic switching and the release check, which has blocked its first worse prompt. Step 5 is under way: Signalbox runs on a public server, has passed a load test and had a security review by its builder. Connecting the live LeadScout comes next.
 
 ![The dashboard with three apps: one healthy, one on its backup model and one failing](docs/dashboard.png)
 
@@ -176,6 +176,7 @@ To work on the dashboard itself, start Signalbox, then in the `dashboard` folder
 | Time Signalbox adds, 95% of calls | under 9.0 ms (target 50 ms) | 1,000 calls one at a time with the fake provider, on a 4 processor Linux machine. [Saved result](docs/measurements/2026-12-29-added-time.json) |
 | Time Signalbox adds with a backup approved, 95% of calls | under 10.1 ms (target 50 ms) | The same test. [Saved result](docs/measurements/2026-12-29-added-time-with-backup.json) |
 | Calls that succeed while the main model is down | 400 of 400 with a backup, 0 of 20 without | Four kinds of failure, five calls at a time, with fake models. [Saved result](docs/measurements/2026-12-29-switching.json) |
+| Highest load held for 10 minutes on the public server | 60 calls a second: 36,000 calls, none failed, 95% under 38.8 ms (target 50 ms) | Fake model that answers at once, on the 2 processor, 2 GB server. At 80 a second none failed, but 95% took up to 675 ms. The processor was 55% busy at 60 a second, above the 20% this server can use all day. The highest rate tried within 20% was 10 a second, for 30 seconds. [Saved result](docs/measurements/2026-12-31-load-test.json) |
 | Backup model's answers, `openai/gpt-oss-20b` | 82 of 84 fields correct (97.6%) | LeadScout's 12 labelled cases with few shot examples, run once straight against Groq. [Saved result](docs/measurements/2026-12-29-backup-model-score.json) |
 | Main model's answers, `openai/gpt-oss-120b` | 349 of 350 fields correct (99.7%) | The release check's 50 labelled, invented messages, run once straight against Groq. The miss is a message that tricked the model into a false budget. [Saved result](docs/measurements/2026-12-30-release-check-score.json) |
 | How much that score moves on its own | 1.2 points | 12 of those messages, three rounds. [Saved result](docs/measurements/2026-12-30-release-check-score.json) |
@@ -246,4 +247,4 @@ To check all of this on your own computer, on Linux or in GitHub's checks: `dock
 - A real switch to the backup. Switching was tested with fake models only.
 - The two models on the same labelled cases. They were scored on different sets, so the results above don't compare them.
 - An outside security review of the login. The live server's HTTPS, closed ports and sign in were checked by its owner on 31 December 2026.
-- Many calls at once for a long time. The load test is built, but hasn't been run on the public server.
+- Heavy load for longer than 10 minutes, or through HTTPS. The load test calls Signalbox directly on the server.

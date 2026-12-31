@@ -1,0 +1,103 @@
+{
+  "measured_at": "2026-12-31T10:54:09+00:00",
+  "server": "Amazon Lightsail, 2 GB, Sydney",
+  "code": "69be8b4",
+  "machine": "Linux x86_64, 2 processors",
+  "target_ms": 50,
+  "highest_held_per_second": 60,
+  "held_for_seconds": 600,
+  "within_steady_processor_per_second": 10,
+  "steady_processor_percent": 20,
+  "steps": [
+    {
+      "rate": 5,
+      "calls": 150,
+      "failed": 0,
+      "took_s": 29.8,
+      "typical_ms": 14.0,
+      "95_percent_under_ms": 21.3,
+      "slowest_ms": 38.7,
+      "processor_percent": 14.2,
+      "passed": true
+    },
+    {
+      "rate": 10,
+      "calls": 300,
+      "failed": 0,
+      "took_s": 29.9,
+      "typical_ms": 14.3,
+      "95_percent_under_ms": 22.2,
+      "slowest_ms": 45.6,
+      "processor_percent": 18.3,
+      "passed": true
+    },
+    {
+      "rate": 20,
+      "calls": 600,
+      "failed": 0,
+      "took_s": 30.0,
+      "typical_ms": 14.1,
+      "95_percent_under_ms": 23.1,
+      "slowest_ms": 45.2,
+      "processor_percent": 25.2,
+      "passed": true
+    },
+    {
+      "rate": 30,
+      "calls": 900,
+      "failed": 0,
+      "took_s": 30.0,
+      "typical_ms": 13.7,
+      "95_percent_under_ms": 21.9,
+      "slowest_ms": 35.2,
+      "processor_percent": 32.9,
+      "passed": true
+    },
+    {
+      "rate": 40,
+      "calls": 1200,
+      "failed": 0,
+      "took_s": 30.0,
+      "typical_ms": 13.8,
+      "95_percent_under_ms": 22.3,
+      "slowest_ms": 79.7,
+      "processor_percent": 41.3,
+      "passed": true
+    },
+    {
+      "rate": 60,
+      "calls": 1800,
+      "failed": 0,
+      "took_s": 30.0,
+      "typical_ms": 13.4,
+      "95_percent_under_ms": 47.5,
+      "slowest_ms": 248.6,
+      "processor_percent": 55.3,
+      "passed": true
+    },
+    {
+      "rate": 80,
+      "calls": 2400,
+      "failed": 0,
+      "took_s": 30.3,
+      "typical_ms": 29.3,
+      "95_percent_under_ms": 675.0,
+      "slowest_ms": 1510.9,
+      "processor_percent": 76.5,
+      "passed": false
+    }
+  ],
+  "holds": [
+    {
+      "rate": 60,
+      "calls": 36000,
+      "failed": 0,
+      "took_s": 600.0,
+      "typical_ms": 13.4,
+      "95_percent_under_ms": 38.8,
+      "slowest_ms": 256.1,
+      "processor_percent": 55.1,
+      "passed": true
+    }
+  ]
+}

@@ -2,15 +2,15 @@
 
 31 December 2026. A self review by the builder, with Claude, against the threat model in [design.md](design.md). It isn't an outside review, and it doesn't claim Signalbox is fully secure.
 
-**Result:** no critical or high findings are known. Four medium findings are open, and each needs an action by the owner. The live server check is NOT TESTED until its result is added below.
+**Result:** no critical or high findings are known. One medium finding is open and must be closed before LeadScout connects. Two others were closed by the owner's settings, which Claude can't check directly. The live server passed all 25 of its checks.
 
 ## Findings
 
 | Level | Finding | What to do | Status |
 |---|---|---|---|
-| MEDIUM | Ubuntu installs its own security fixes, but a kernel fix needs a restart, and Docker and the app's packages aren't covered. On the day the server was made, it had a critical network flaw (CVE-2026-98432) until it was updated and restarted | Turn on automatic restarts at night. Update Docker, Ubuntu and Signalbox's packages once a month | Open. The kernel flaw is fixed |
-| MEDIUM | Every backup is on the same server. If the server or the AWS account is lost, so are the backups. The AWS free plan ends by 5 May 2027 | Turn on daily snapshots, and copy one backup to the laptop each week | Open |
-| MEDIUM | Whoever controls the AWS, GitHub or DuckDNS account can take over the server, the code or the web address | Two step sign in on AWS, GitHub, and the account used for DuckDNS | Open, not confirmed |
+| MEDIUM | Ubuntu installs its own security fixes, but a kernel fix needs a restart, and Docker and the app's packages aren't covered. On the day the server was made, it had a critical network flaw (CVE-2026-98432) until it was updated and restarted | Automatic restarts at 3 AM India time. Update Docker and Signalbox's packages by hand once a month | Fixed on 31 December 2026, apart from the monthly update, which is a habit to keep. The restart setting is on, but a night restart hasn't been seen yet |
+| MEDIUM | Every backup is on the same server. If the server or the AWS account is lost, so are the backups. The AWS free plan ends by 5 May 2027 | Turn on daily snapshots, and copy one backup to the laptop each week | Daily snapshots turned on by the owner on 31 December 2026. The first one hasn't been seen yet, and the weekly copy is a habit to keep |
+| MEDIUM | Whoever controls the AWS, GitHub or DuckDNS account can take over the server, the code or the web address | Two step sign in on AWS, GitHub, and the account used for DuckDNS | Turned on for all three, as reported by the owner on 31 December 2026 |
 | MEDIUM, before LeadScout connects | LeadScout's privacy page names Groq but not Signalbox or its server in Sydney, which lead text will pass through. Signalbox doesn't save the text | Update the page before the switch | Open |
 | LOW | Five wrong tries made the sign in answer "locked", but only for the real owner's email, so a stranger could find out which email is right | One answer for every wrong try and for a locked login | Fixed, with a test that failed first |
 | LOW | A stranger who knows the owner's email can keep the sign in locked. App calls keep working | Accepted. Running `set-password` on the server unlocks it | Accepted |
@@ -39,10 +39,11 @@ Each row has tests in the `tests` folder that run on every push, with real Postg
 
 `sudo scripts/audit_server.sh` checks the running server and changes nothing. It covers HTTPS, page rules, open ports, SSH, file permissions, logs, backups and updates.
 
-Result: NOT TESTED yet.
+Result on 31 December 2026, running e1ff403: 25 of 25 checks passed and none were skipped. From a laptop elsewhere, only ports 80 and 443 were open. The database, Redis and Signalbox's own port were closed.
 
 ## NOT TESTED
 
 - An outside security review or a professional attack test.
 - A flood of traffic.
+- An automatic restart at night, and Signalbox coming back after it.
 - The Lightsail and AWS account settings, which only the owner can see.
