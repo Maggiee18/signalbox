@@ -32,7 +32,7 @@ TRIES_PER_MINUTE = 10  # from one address
 SESSION_HOURS, IDLE_MINUTES = 12, 60
 
 hasher = PasswordHasher()  # Argon2id with the library's recommended cost
-# Checked when the email is unknown, so both kinds of wrong answer take the same time.
+# Checked when the email is unknown or the login is locked, so every wrong answer takes the same time.
 NOBODY = hasher.hash(secrets.token_urlsafe(32))
 
 # Counts the try before the password is checked, in one step. Guesses sent together can't all slip past.
@@ -142,14 +142,11 @@ async def login(request: Request):
     async with state.engine.begin() as conn:  # saved before the password is checked
         found = (await conn.execute(COUNT_TRY, {"email": email, "tries": TRIES_BEFORE_LOCK,
                                                 "minutes": LOCK_MINUTES})).one_or_none()
-        known = found or (await conn.execute(owners.select().where(owners.c.email == email))).one_or_none()
-    if known and not found:
-        raise Refused(429, "locked", f"Too many wrong passwords. Try again in {LOCK_MINUTES} minutes.",
-                      LOCK_MINUTES * 60)
     right = len(sent.password) <= LONGEST_PASSWORD and await asyncio.to_thread(
         verify, found.password_hash if found else NOBODY, sent.password)
-    # One answer for every mistake, so nobody learns that they guessed the password
-    wrong = Refused(401, "wrong_login", "Wrong email, password or code.")
+    # One answer for every mistake and for a locked login, so nobody learns that an email or password was right
+    wrong = Refused(401, "wrong_login", f"Wrong email, password or code. After {TRIES_BEFORE_LOCK} wrong tries, "
+                                        f"sign in is paused for {LOCK_MINUTES} minutes.")
     if not (found and right):
         raise wrong
     step = None

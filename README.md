@@ -236,6 +236,8 @@ The same Docker setup, plus `docker-compose.live.yml`. That file adds [Caddy](ht
 
 A restore works completely or changes nothing. A backup holds your email and password hash, so keep copies private.
 
+To check the running server, which changes nothing: `sudo scripts/audit_server.sh`. See the [security audit](docs/security-audit.md) and the [incident plan](docs/incident-plan.md).
+
 To check all of this on your own computer, on Linux or in GitHub's checks: `docker compose build signalbox && scripts/check_live.sh`.
 
 ## NOT TESTED

@@ -10,6 +10,7 @@ from conftest import EMAIL, PASSWORD, code, serve
 
 from signalbox.admin import CommandError
 from signalbox.app import PAGES, create_app
+from signalbox.owner import NOBODY
 
 
 def test_right_password_signs_in(owner, visitor):
@@ -47,19 +48,30 @@ def test_short_password_is_refused(cli, database, typed):
 
 def test_five_wrong_passwords_lock_the_account(sign_in, database):
     assert [sign_in(password=f"wrong {i}").status_code for i in range(5)] == [401] * 5
-    locked = sign_in()
-    assert locked.status_code == 429 and code(locked) == "locked"
+    assert sign_in().status_code == 401
     database.execute("UPDATE owners SET locked_until = now() - interval '1 second'")
     assert sign_in().status_code == 200
+
+
+def test_a_locked_login_looks_like_any_wrong_one(sign_in, monkeypatch):
+    """Otherwise five tries would tell a stranger whether an email belongs to the owner."""
+    nobody = sign_in(email="nobody@example.com")
+    for i in range(5):
+        sign_in(password=f"wrong {i}")
+    checked = []
+    monkeypatch.setattr("signalbox.owner.verify", lambda *a: checked.append(a[0]) or True)
+    locked = sign_in()
+    assert (locked.status_code, locked.json()) == (nobody.status_code, nobody.json())
+    assert checked == [NOBODY]  # the same slow work, but never against the real password
 
 
 def test_guesses_sent_together_cannot_pass_the_lock(sign_in, monkeypatch):
     checked = []
     real = __import__("signalbox.owner", fromlist=["x"]).verify
-    monkeypatch.setattr("signalbox.owner.verify", lambda *a: checked.append(1) or real(*a))
+    monkeypatch.setattr("signalbox.owner.verify", lambda *a: checked.append(a[0]) or real(*a))
     with ThreadPoolExecutor(9) as pool:
         list(pool.map(lambda i: sign_in(password=f"wrong {i}"), range(9)))
-    assert len(checked) == 5
+    assert len([h for h in checked if h != NOBODY]) == 5
 
 
 def test_a_good_login_clears_earlier_mistakes(sign_in):

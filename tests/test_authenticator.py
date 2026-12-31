@@ -58,8 +58,7 @@ def test_the_answer_does_not_say_which_part_was_wrong(phone, sign_in):
 
 def test_five_wrong_codes_lock_the_login(phone, sign_in):
     assert [sign_in(code="000000").status_code for _ in range(5)] == [401] * 5
-    locked = sign_in(code=phone.code(1))
-    assert locked.status_code == 429 and code(locked) == "locked"
+    assert sign_in(code=phone.code(1)).status_code == 401
 
 
 def test_the_code_alone_is_not_enough(phone, sign_in):
