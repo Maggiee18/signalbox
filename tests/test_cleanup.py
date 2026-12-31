@@ -3,6 +3,7 @@
 import uuid
 from datetime import UTC, datetime, timedelta
 
+from signalbox import days
 from signalbox.records import cutoff
 
 
@@ -12,10 +13,11 @@ def add(database, app, when, ms, status="ok", switched=False):
                      (uuid.uuid4(), app.id, when, status, ms, switched))
 
 
-def test_nothing_older_than_30_days_survives_a_daily_run():
-    just_after_midnight = datetime(2026, 12, 31, 0, 5, tzinfo=UTC)
+def test_nothing_older_than_30_days_survives_a_daily_run(monkeypatch):
+    just_after_midnight = datetime(2026, 12, 30, 18, 35, tzinfo=UTC)  # 00:05 in India
+    monkeypatch.setattr(days, "now", lambda: just_after_midnight)
     next_run = just_after_midnight + timedelta(days=1)
-    assert next_run - cutoff(just_after_midnight) <= timedelta(days=30, minutes=5)
+    assert next_run - cutoff() <= timedelta(days=30, minutes=5)
 
 
 def test_old_records_are_rolled_up_once_and_recent_ones_kept(cli, new_app, database):

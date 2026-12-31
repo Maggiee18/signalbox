@@ -1,16 +1,15 @@
 """Limits hold when many calls arrive together, and calls are refused when they can't be checked."""
 
-import time
 from concurrent.futures import ThreadPoolExecutor
 
 from conftest import code, serve
 
-from signalbox import fake_provider
+from signalbox import days, fake_provider
 from signalbox.app import create_app
 
 
 def spent(counters, app, what):
-    day = time.strftime("%Y%m%d", time.gmtime())
+    day = days.today().strftime("%Y%m%d")
     return int(counters.get(f"signalbox:{app.id}:{day}:{what}") or 0)
 
 

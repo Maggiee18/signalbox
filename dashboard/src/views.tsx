@@ -2,7 +2,7 @@
 import { type FormEvent, useState } from 'react'
 import type { AppSummary, Call, Key, Usage } from './api'
 import { CallsChart, CostChart, SpeedChart } from './charts'
-import { count, day, dayStarts, money, speed, statusAdvice, statusWords, when } from './words'
+import { count, day, money, speed, statusAdvice, statusWords, when } from './words'
 
 export const link = (name: string, page = '') => `#/${encodeURIComponent(name)}${page && `/${page}`}`
 
@@ -40,7 +40,7 @@ export function Overview({ apps }: { apps: AppSummary[] }) {
     <>
       <h1>Your apps today</h1>
       <ul className="apps">{apps.map((app) => <AppRow key={app.name} app={app} />)}</ul>
-      <p className="note">A day starts at {dayStarts()} your time (midnight UTC), when the daily limits reset.</p>
+      <p className="note">A day starts at midnight in India, when the daily limits reset.</p>
     </>
   )
 }
@@ -137,7 +137,7 @@ export function UsageView({ name, days, usage }: { name: string; days: string; u
               </table>
             </div>
           </details>
-          <p className="note">Times include calls Signalbox refused, which are quick. Days start at {dayStarts()} your time.</p>
+          <p className="note">Times include calls Signalbox refused, which are quick. A day starts at midnight in India.</p>
         </>
       )}
     </>

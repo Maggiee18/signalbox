@@ -149,3 +149,8 @@ test('a revoked key can\'t be revoked again', () => {
   expect(gone).toContain('Revoked')
   expect(gone).not.toContain('Revoke</button>')
 })
+
+test('both pages say when a day starts', () => {
+  expect(show(<Overview apps={[app()]} />)).toContain('A day starts at midnight in India')
+  expect(show(<UsageView name="leadscout" days="7" usage={usage()} />)).toContain('A day starts at midnight in India')
+})

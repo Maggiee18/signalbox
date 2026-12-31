@@ -37,5 +37,3 @@ function format(iso: string, options: Intl.DateTimeFormatOptions) {
 export const when = (iso: string) => format(iso, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 // A day from Signalbox is a date with no time, so it must not shift with the reader's time zone.
 export const day = (iso: string) => format(iso, { day: 'numeric', month: 'short', timeZone: 'UTC' })
-// Limits reset at midnight UTC, so Signalbox counts days that way too.
-export const dayStarts = () => new Date(Date.UTC(2026, 0, 1)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })

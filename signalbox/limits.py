@@ -5,9 +5,10 @@ Counting only afterwards would let many calls at once all pass the check togethe
 The script runs inside Redis as one step, so two calls can never read the same old count.
 """
 
-import time
 import uuid
 from dataclasses import dataclass
+
+from signalbox import days
 
 RESERVE = """
 local clock = redis.call('TIME')
@@ -54,12 +55,10 @@ def keys_for(app_id, day):
 async def reserve(redis, app, tokens, cost_micros, requests=1):
     """Count this call against the app's limits, or raise LimitReached. Redis errors are left to the caller,
     who must refuse the call. The backup's try has requests=0: the app asked once, so it counts once."""
-    now = time.time()
-    keys = keys_for(app.id, time.strftime("%Y%m%d", time.gmtime(now)))
-    until_midnight = 86400 - int(now) % 86400
+    keys = keys_for(app.id, days.today().strftime("%Y%m%d"))
     result, retry_after = await redis.eval(
         RESERVE, len(keys), *keys, uuid.uuid4().hex, app.requests_per_minute, app.requests_per_day, tokens,
-        app.tokens_per_day, cost_micros, int(app.cost_per_day_usd * 1_000_000), until_midnight, requests)
+        app.tokens_per_day, cost_micros, int(app.cost_per_day_usd * 1_000_000), days.seconds_left(), requests)
     result = result.decode() if isinstance(result, bytes) else result
     if result != "ok":
         raise LimitReached(result, int(retry_after))

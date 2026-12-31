@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select, text
 
 from signalbox import keys
+from signalbox.days import SQL_DAY, midnight
 from signalbox.db import app_keys, apps
 from signalbox.gateway import Refused
 from signalbox.owner import ChangingSession, signed_in
@@ -44,7 +45,7 @@ NUMBERS = """count(*) AS calls, count(*) FILTER (WHERE status <> 'ok') AS errors
 MINE = "FROM call_records WHERE app_id = :app_id AND created_at >= :since"
 # Fixed text only. Every value travels separately as a parameter.
 TOTAL = text(f"SELECT {NUMBERS} {MINE}")  # noqa: S608
-BY_DAY = text(f"SELECT (created_at AT TIME ZONE 'UTC')::date AS day, {NUMBERS} {MINE} GROUP BY 1")  # noqa: S608
+BY_DAY = text(f"SELECT {SQL_DAY} AS day, {NUMBERS} {MINE} GROUP BY 1")  # noqa: S608
 PROBLEMS = text(f"SELECT status, count(*) AS calls {MINE} AND status <> 'ok' "  # noqa: S608
                 "GROUP BY status ORDER BY calls DESC, status")
 SWITCHES = text(f"SELECT switch_reason AS status, count(*) AS calls {MINE} AND switched "  # noqa: S608
@@ -88,10 +89,6 @@ async def named_app(name: str, conn: Conn):
 App = Annotated[object, Depends(named_app)]
 
 
-def midnight():
-    return datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-
-
 def numbers(row):
     return {**{k: (float if k == "cost_usd" else int)(row[k]) for k in SUMS}, **{k: row[k] for k in SPEEDS}}
 
@@ -114,7 +111,7 @@ async def all_apps(conn: Conn):
 
 @router.get("/{name}/usage")
 async def usage(app: App, conn: Conn, days: Literal["7", "30", "90"] = "7"):
-    since = midnight() - timedelta(days=int(days) - 1)
+    since = midnight(int(days) - 1)
     asked = {"app_id": app.id, "since": since}
     recent = {r["day"]: r for r in (await conn.execute(BY_DAY, asked)).mappings()}
     old = {r["day"]: r for r in (await conn.execute(OLD_DAYS, {**asked, "since": since.date()})).mappings()}

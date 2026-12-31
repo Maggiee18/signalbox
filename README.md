@@ -67,7 +67,7 @@ GROQ_API_KEY=
 
 Empty `GROQ_API_KEY` there and restart LeadScout. If that line still holds your Groq key, LeadScout sends it to Signalbox instead of the Signalbox key and shows "The AI API key was rejected".
 
-New apps get 10 requests a minute, 100 requests, 200,000 tokens and $1 a day. Change them with `set-limits`.
+New apps get 10 requests a minute, 100 requests, 200,000 tokens and $1 a day. Change them with `set-limits`. A day starts at midnight in India, for the limits and the charts alike. That is set in one place, `signalbox/days.py`.
 
 ## Choose a backup model
 
