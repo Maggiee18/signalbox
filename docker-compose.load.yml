@@ -1,0 +1,3 @@
+# Used only by scripts/load_test.sh. The test copy opens no port, so it can run beside the live one.
+services:
+  signalbox: {ports: !reset []}

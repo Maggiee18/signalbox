@@ -2,7 +2,7 @@
 
 A gateway that keeps AI apps reliable. It sits between an app and its AI model, records cost, speed and failures, switches to a backup model when one fails, and blocks code changes that make answers worse.
 
-**Status:** steps 1 to 4 of 6 are built: the gateway, app keys, limits, call records, the owner login and dashboard, automatic switching and the release check, which has blocked its first worse prompt. Step 5, running it on a public server, is being prepared.
+**Status:** steps 1 to 4 of 6 are built: the gateway, app keys, limits, call records, the owner login and dashboard, automatic switching and the release check, which has blocked its first worse prompt. Step 5 is under way: Signalbox runs on a public server, and the load test and security audit come next.
 
 ![The dashboard with three apps: one healthy, one on its backup model and one failing](docs/dashboard.png)
 
@@ -196,6 +196,14 @@ For the switching test, make two apps the same way with `--model fake/broken --m
 docker run --rm --network signalbox_outside -e KEY_WITH_BACKUP=key_one -e KEY_WITHOUT_BACKUP=key_two signalbox-test python scripts/measure_switching.py --signalbox http://signalbox:8080/v1
 ```
 
+For the highest steady load, run this on a Linux server. It takes about 20 minutes, uses a separate copy with the fake model and an empty database, opens no port, and removes the copy at the end:
+
+```
+sudo scripts/load_test.sh
+```
+
+The program that sends the calls shares the server's processors, so the result is a little lower than Signalbox alone could do. It covers Signalbox, PostgreSQL and Redis, but not HTTPS or the real provider's speed. Cloud servers often allow short bursts above their steady processor share, so the result also gives the highest rate that stayed within 20%, the steady share of the server this project uses.
+
 ## Tried with real Groq
 
 On 29 December 2026, on a Windows laptop:
@@ -235,5 +243,5 @@ To check all of this on your own computer, on Linux or in GitHub's checks: `dock
 - How much a single field's score moves on its own. The noise was measured on 12 of the 50 cases, and only for the total.
 - A real switch to the backup. Switching was tested with fake models only.
 - The two models on the same labelled cases. They were scored on different sets, so the results above don't compare them.
-- An outside security review of the login. The authenticator code, HTTPS and backups below are built and tested, but not yet used on a public server.
-- Many calls at once for a long time. The load test is in step 5.
+- An outside security review of the login. The live server's HTTPS, closed ports and sign in were checked by its owner on 31 December 2026.
+- Many calls at once for a long time. The load test is built, but hasn't been run on the public server.
